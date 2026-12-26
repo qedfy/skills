@@ -34,7 +34,7 @@ Flow: intent → required by policy → price within your limit → pay → veri
 Before paying you know: the exact price, what is checked, what you get (ALLOW/BLOCK + 332-byte receipt), max latency about 60 s, no duplicate charge for a repeated payment, and that refusals are free. No verdict is given before payment.
 
 ## How to call (raw x402)
-1. `POST https://p8090.m357.opf-mainnet-rofl-35.rofl.app/v1/call` with JSON, for example:
+1. `POST https://api.qedfy.com/v1/call` with JSON, for example:
    ```json
    {"kind":"time_reserve_netting","graph":{"unit":"token_budget","reserve":100,"floor":10,"scenarios":[[20,-5,30]]}}
    ```
@@ -44,7 +44,7 @@ Before paying you know: the exact price, what is checked, what you get (ALLOW/BL
 4. On `202 PAYMENT_PENDING_L2`, repeat with the same `PAYMENT-SIGNATURE` after a few seconds. Never create a second payment for the same request.
 5. On `200` you get `result` (verdict) and `m4call01` (receipt, 332 bytes hex).
 
-Before paying you may check `GET https://p8090.m357.opf-mainnet-rofl-35.rofl.app/v1/stats`: if `stats.halted` is `true`, the service is paused and no call is charged.
+Before paying you may check `GET https://api.qedfy.com/v1/stats`: if `stats.halted` is `true`, the service is paused and no call is charged.
 
 ## Rules
 - **ALLOW** is one verified pre-execution check, not permission. Execute only if your own policy also allows the transaction, and only with a receipt signed by node key `ad284d1b606fcef165989ade94f4ad4c62bcb0f303b9d1dec7b42fe2ec10a660`.
