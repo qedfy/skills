@@ -17,9 +17,11 @@ Do not use it as a price oracle or to judge market risk. It checks the numbers y
 ## Fastest path: one call before a payout
 Example: the agent is about to send 90,000 USDC from a 100,000 USDC reserve that must keep 20,000. Send exactly:
 ```json
-{"graph":{"floor":20000000000,"reserve":100000000000,"scenarios":[[90000000000]],"unit":"usdc_atoms"},"kind":"time_reserve_netting"}
+{"graph":{"floor":20000000000,"reserve":100000000000,"scenarios":[[90000000000]],"unit":"USDC_micro"},"kind":"time_reserve_netting"}
 ```
 → **BLOCK** (10,000 would remain, below the floor). With payout `30000000000` → **ALLOW**. Guide: https://qedfy.com/pay.html
+
+Easiest, with double-pay protection built in: TypeScript `npm i @qedfy/guard` (>= 0.1.6: `qedfyPaidCall`, `withQedfyGuard`), Python / MCP `uvx qedfy-mcp` (>= 0.1.10). Both pay the enclave directly and sign the payment once.
 
 With the MCP server (`uvx qedfy-mcp`): call `qedfy_guard_payout(reserve, floor, payout)`. It builds this request, pays automatically when the node price is within `QEDFY_MAX_PRICE_ATOMS` (default 0.25 USDC), verifies the receipt and returns `EXECUTE_IF_YOUR_POLICY_ALLOWS` or `DO_NOT_EXECUTE`. On any error it returns `DO_NOT_EXECUTE`.
 
@@ -42,6 +44,7 @@ Before paying you know: the exact price, what is checked, what you get (ALLOW/BL
 2. The unpaid call returns `402` with header `PAYMENT-REQUIRED` (x402 v2, scheme `exact`, network `eip155:8453`, 250000 atoms of USDC). Nothing is charged.
 3. Sign an EIP-3009 `transferWithAuthorization` for exactly that amount with your x402 client and repeat the same request with header `PAYMENT-SIGNATURE`.
 4. On `202 PAYMENT_PENDING_L2`, repeat with the same `PAYMENT-SIGNATURE` after a few seconds. Never create a second payment for the same request.
+   **Signed once, never twice:** after you sent a `PAYMENT-SIGNATURE`, treat `502`/`503`/`504` (including a gateway `503 ... "charged":false`) or a dropped connection as *unknown*, not as a refusal: re-send the very same header — to `https://api.qedfy.com/v1/call` or directly to the enclave `https://p8090.m357.opf-mainnet-rofl-35.rofl.app/v1/call` — for up to 90 s. A USDC nonce settles at most once, so re-sending cannot charge twice; a new signature can.
 5. On `200` you get `result` (verdict) and `m4call01` (receipt, 332 bytes hex).
 
 Before paying you may check `GET https://api.qedfy.com/v1/stats`: if `stats.halted` is `true`, the service is paused and no call is charged.
@@ -51,7 +54,7 @@ Before paying you may check `GET https://api.qedfy.com/v1/stats`: if `stats.halt
 - On **BLOCK**, do not execute. Reduce the amount or fix the inputs and check again.
 - Submit competing outflows from one reserve as one problem, not as separate checks.
 - A receipt is a signed result for the supplied inputs: not authority to execute, not proof of solvency, not proof that the snapshot is true.
-- Refusals before payment (`429`, `503`, malformed request) carry `"charged":false`.
+- Refusals **before** payment (`429`, `503`, malformed request, no `PAYMENT-SIGNATURE` sent) carry `"charged":false`. Once a payment was signed and sent, never sign a second one for that request.
 
 ## Limits
 V ≤ 100, E ≤ 9900, scenarios ≤ 32, path ≤ 100, ops ≤ 512; 20 paid calls per payer per hour. Integers only, no duplicate JSON keys.

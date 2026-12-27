@@ -11,6 +11,6 @@ npx skills add qedfy/skills
 Site: https://qedfy.com · One-call guide: https://qedfy.com/pay.html
 
 ## Canonical Discovery & Provenance
-- Gateway: `https://api.qedfy.com/v1/call` (307 -> Intel TDX enclave; use `curl -L`)
+- Gateway: `https://api.qedfy.com/v1/call` (proxy to the Intel TDX enclave `https://p8090.m357.opf-mainnet-rofl-35.rofl.app`). After a payment is sent, a 503 means re-send the same `PAYMENT-SIGNATURE`, never sign again.
 - Manifests: `https://qedfy.com/.well-known/mcp.json` · `https://qedfy.com/.well-known/trust-proofs.json`
-- JSR: `@qedfy/verify@0.1.3` (18/18, Sigstore Rekor) · `@qedfy/guard@0.1.3` (18/18, Sigstore Rekor)
+- npm (provenance) and JSR: `@qedfy/guard@^0.1.6` (signs the fee once) · `@qedfy/verify@^0.1.5` · PyPI: `qedfy-mcp>=0.1.10`
