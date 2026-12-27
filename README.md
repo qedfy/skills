@@ -1,5 +1,7 @@
 # QEDFY agent skills
 
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/qedfy/skills)
+
 Skills for AI agents that move money.
 
 ```
